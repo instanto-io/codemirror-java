@@ -10,7 +10,7 @@ both **GWT** and **TeaVM**.
 CodeMirror 6 and maintain one GWT/JsInterop source API for both platforms.
 
 [Showcase](https://instanto-io.github.io/codemirror-java/) ·
-[GWT setup](#gwt) · [TeaVM setup](#teavm) · [Shared API](#shared-api) · [Diff and merge](#diff-and-merge) ·
+[GWT setup](#gwt) · [TeaVM setup](#teavm) · [Shared API](#shared-api) · [Diff and merge](docs/MERGE.md) ·
 [Upstream research](docs/UPSTREAM.md)
 
 ## What the library provides
@@ -37,7 +37,7 @@ JavaScript implementation in the browser.
 The bundle includes the language support and themes listed below. Your application
 still supplies its own persistence and any domain-specific validation or completion
 logic. For example, selecting Java syntax highlighting does not supply a Java
-compiler or a language server. The [implemented scope](#implemented-scope) describes
+compiler or a language server. The [implemented scope](docs/COMPATIBILITY.md) describes
 which features have Java bindings and which remain outside this alpha.
 
 ## Choose your platform
@@ -98,7 +98,7 @@ show a useful message if loading fails. Create a `CodeMirrorWidget`, configure
 it, then add it to a panel. Attachment creates the native editor automatically.
 
 The bundle must be available on your website for this to work. The
-[browser assets section](#browser-assets) explains how to arrange that during
+[browser assets section](docs/ASSETS.md) explains how to arrange that during
 your build.
 
 ```java
@@ -180,7 +180,7 @@ code. Give the editor a container with a height:
 Configure your fully qualified `App` class as TeaVM's `mainClass`, and `app.js`
 as its output file. The main method waits for CodeMirror, creates the editor and
 sets its initial language and text. As with GWT, the bundle needs to be copied
-into the website as explained under [Browser assets](#browser-assets).
+into the website as explained under [Browser assets](docs/ASSETS.md).
 
 ```java
 import com.google.gwt.dom.client.Document;
@@ -211,28 +211,10 @@ verified; WebAssembly is outside the current tested scope.
 
 ## Browser assets
 
-Adding the Maven dependency gives your Java code access to the editor API. The
-browser also needs the JavaScript that implements CodeMirror. We ship that code
-as a prebuilt bundle inside `codemirror-webjar`, together with its language
-support, themes and license notices.
-
-There are two parts to making that bundle available. During the build, its files
-are copied from the JAR into the website you will deploy. This is what we mean by
-*asset staging*. When someone opens the application, `CodeMirrorResources` loads
-the bundle from that website and tells your Java code when it is ready. Staging
-prepares the files; loading makes them available in the current browser page.
-
-### Automatic asset staging
-
-For an application that produces a static website folder, the shared
-`stage-assets` Maven goal performs the copying. It reads the asset description
-included in the WebJar, so your build does not need to name and unpack each file
-individually. It works with either the GWT or TeaVM library artifact.
-
-Add the following plugin under `<build><plugins>` in your application POM. This
-example uses `target/site` as the folder that will contain the website. Set
-`outputDirectory` to the folder where your own build collects its host page and
-compiled application JavaScript.
+The dependency gives your Java code the editor API; the browser also needs the
+CodeMirror bundle. `codemirror-webjar` contains the prebuilt bundle, language
+support, themes and licence notices. Stage it into your website with the shared
+`stage-assets` goal:
 
 ```xml
 <plugin>
@@ -248,70 +230,9 @@ compiled application JavaScript.
 </plugin>
 ```
 
-When you run `mvn package`, this goal copies the editor script, version manifest
-and license notices into that folder. If your build also places `index.html`
-and its compiled application there, the resulting layout includes:
-
-```text
-target/site/
-  index.html
-  ...compiled application files...
-  webjars/codemirror-teavm/0.1.0/
-    codemirror-teavm.js
-    manifest.json
-    THIRD-PARTY-LICENSES.txt
-```
-
-Deploy the website folder with these files together. The staging goal supplies
-the library assets; your application's build still supplies its HTML, application
-JavaScript and page styling. Both compiler examples in this repository use this
-arrangement and exercise it in their browser tests.
-
-The WebJar records its source and destination paths in
-`META-INF/teavm-assets.properties`. The shared plugin uses that description to
-preserve the layout expected by the loader. Its
-[documentation](https://github.com/instanto-io/teavm-compat/tree/main/gwt-resources-compat-maven-plugin)
-explains how the same mechanism handles other libraries' CSS, fonts and images.
-If your web server already serves WebJar resources directly, you can use that
-facility instead of copying them into a static output folder.
-
-### Load the editor when your screen needs it
-
-Once the files are served by your website, call
-`CodeMirrorResources.whenReady(ready, failed)` before attaching a
-`CodeMirrorWidget` or `CodeMirrorMergeWidget`. The loader downloads the bundle and checks that
-it provides the supported editor API. It then calls `ready`, where your code can
-create and configure the editor, or `failed`, where it can explain the problem
-to the user and offer a retry.
-
-The default script URL is
-`webjars/codemirror-teavm/0.1.0/codemirror-teavm.js`, relative to the host page.
-That is why the staged layout above works with a page at the site's root. If
-your page is in a different directory, or your server exposes assets at another
-location, call `CodeMirrorResources.setScriptUrl(...)` with the URL it serves
-before the first load. For example, a site served from `/my-app/` can use:
-
-```java
-CodeMirrorResources.setScriptUrl(
-    "/my-app/webjars/codemirror-teavm/0.1.0/codemirror-teavm.js");
-```
-
-Several screens can request the resources at once: their requests share one
-download. Callbacks run asynchronously, including when the bundle is already
-available. A later call can retry a failed load. `CodeMirrorResources.isAvailable()` lets you
-check availability without starting a download.
-
-### Give the editor space in your layout
-
-CodeMirror supplies its editor, theme, search, completion and diagnostic styles
-when an editor is created. The binding also provides the styles that make the
-editor fill its container and scroll within it. The bundled setup therefore
-loads through the Java loader without a separate editor stylesheet in your page.
-
-Your application chooses the size and position of the container. Set its height
-in your page styling, or use `CodeMirrorWidget.setSize(...)` when working with
-widgets. This lets the editor fit into your existing form or panel layout while
-CodeMirror handles the contents of the editing area.
+`CodeMirrorResources.whenReady(ready, failed)` then loads the staged bundle. See
+[Browser assets](docs/ASSETS.md) for the staged layout, custom URLs, retry
+behaviour and sizing.
 
 ## Widgets
 
@@ -327,61 +248,6 @@ The native editor owner is an internal implementation detail.
 Load `CodeMirrorResources` before attaching a widget. You can configure a widget
 before attachment through setters or supply `EditorOptions` for its initial text,
 language, theme, read-only state, tab size and wrapping.
-
-## Diff and merge
-
-`CodeMirrorMergeWidget` compares an original baseline with a modified document.
-It uses the official `@codemirror/merge` package, included in the same WebJar and
-resource loader as the editor. CodeMirror injects its comparison styles; no extra
-script or stylesheet references are needed. Give the widget a width and height.
-
-```java
-CodeMirrorResources.whenReady(() -> {
-  CodeMirrorMergeWidget comparison = new CodeMirrorMergeWidget(
-      "class Hello {}", "class Hello { String name; }");
-  comparison.setLanguage(Language.JAVA);
-  comparison.setSize("100%", "400px");
-  comparison.setMode(CodeMirrorMergeWidget.Mode.UNIFIED);
-  comparison.addValueChangeHandler(event -> saveText(event.getValue()));
-  RootPanel.get("compare").add(comparison);
-}, error -> showLoadError(error));
-```
-
-Import `io.instanto.codemirror.*` and `com.google.gwt.user.client.ui.RootPanel`.
-The example is identical for GWT and TeaVM; use the platform dependency described
-above. `saveText` and `showLoadError` are application callbacks.
-
-| Operation | Behavior |
-| --- | --- |
-| `setMode(Mode.SPLIT)` | Default: original on the left, modified on the right; arrows revert individual changes into the modified document |
-| `setMode(Mode.UNIFIED)` | One editable document with deleted text displayed inline and accept/reject controls |
-| `getOriginal()` / `setOriginal(text)` | Read or replace the comparison baseline |
-| `getValue()` / `setValue(text)` | Read or replace the modified document; setters are silent unless `setValue(text, true)` is used |
-| `getChangeCount()` | Current number of changed blocks; requires attachment |
-| `nextChange()` / `previousChange()` | Navigate changed blocks while attached |
-| `acceptChange(index)` | In unified mode, copy a current zero-based changed block into the original baseline |
-| `rejectChange(index)` | In unified mode, restore a current changed block from the original into the modified document |
-| `undo()` / `redo()` | Undo or redo modified-document edits, including rejections |
-| `setReadOnly(true)` | Disable user editing and merge controls; application text setters still work |
-| `setCollapseUnchanged(true)` | Collapse long unchanged sections with three lines of context |
-| `setLanguage(...)` / `setTheme(...)` | Configure syntax highlighting and light/dark presentation |
-
-Accepting a change updates the baseline: it does not change the modified value or
-fire a value-change event. Read `getOriginal()` if your application needs the
-accepted baseline. Acceptance is not part of the modified document's undo history.
-Changed-block indices are transient and must be re-evaluated after edits or merges.
-Missing indices and read-only views return `false` from accept/reject. These two
-methods require unified mode; split mode provides its own revert controls.
-
-Changing mode, language, theme, read-only state or collapse settings preserves both
-documents, the modified document's selection, and its undo/redo history. Use
-`getSelection()` / `setSelection(...)` on the merge widget to read or move that
-selection. Detaching
-releases all native views and retains both texts, including accepted changes, for
-reattachment. Call `onResize()` when a container changes size or becomes visible.
-
-This is a two-document comparison and merge component. Git operations, three-way
-conflict resolution and saving the result belong to the application.
 
 ## Shared API
 
@@ -697,71 +563,49 @@ Removal disposes the native view automatically. The widget can be added again
 later with its text and configuration retained. Call `requestMeasure()` after
 showing a widget that was hidden without detaching it.
 
+## Diff and merge
+
+`CodeMirrorMergeWidget` compares an original baseline with a modified document
+using the bundled `@codemirror/merge` package:
+
+```java
+CodeMirrorResources.whenReady(() -> {
+  CodeMirrorMergeWidget comparison = new CodeMirrorMergeWidget(
+      "class Hello {}", "class Hello { String name; }");
+  comparison.setLanguage(Language.JAVA);
+  comparison.setSize("100%", "400px");
+  comparison.setMode(CodeMirrorMergeWidget.Mode.UNIFIED);
+  comparison.addValueChangeHandler(event -> saveText(event.getValue()));
+  RootPanel.get("compare").add(comparison);
+}, error -> showLoadError(error));
+```
+
+See [Diff and merge](docs/MERGE.md) for split/unified modes, the operation table,
+navigation, accept/reject semantics and reattachment.
+
 ## Implemented scope
 
-The showcase and Chromium/WebKit tests cover editing, atomic transactions,
-Unicode offsets, selections, configuration changes, history, search/replace,
-Java completion, diagnostics, listeners and disposal. Shared widget checks run
-on GWT 2.13.1 and TeaVM, covering sizing, events, handler removal and reattachment.
-The GWT build also checks editing, selection, history, search, diagnostics and
-Java completion through the widget API, including completion after reattachment. Shared merge-widget checks cover split/unified comparison,
-accept/reject, empty documents, Unicode, final-line changes, read-only commands,
-value events and detach/reattach. The showcase also exercises the comparison
-controls in both browser engines. Shared browser checks also cover async request
-cancellation and stale results, snippet fields, completion documentation, keyboard
-bindings, diagnostic fix controls, literal hover text and custom colors. Merge
-contracts verify selection and undo/redo across configuration and layout changes.
-TeaVM tests run in both standard and optimized builds.
+The typed API covers editing, multiple selections, history, search, completion,
+diagnostics and fixes, hover help, highlights, gutter markers, themes and custom
+key bindings. Custom syntax parsers, an LSP connection and collaborative editing
+remain outside it; native extensions are available through `setExtensions(...)`
+and `nativeView()`.
 
-The typed Java API covers multiple selections, built-in commands, custom key
-bindings, asynchronous completion, snippet placeholders, diagnostic fixes, hover
-help, highlights, gutter markers and editor color palettes. It does not yet expose
-custom syntax parsers or a built-in connection to a language server through LSP.
-Collaborative editing also remains outside this library's typed API. JVM editing and
-WebAssembly are outside the validated scope.
+See [Implemented scope](docs/COMPATIBILITY.md) for the tested surface and the
+boundary of the typed API.
 
-If your application needs a CodeMirror extension beyond the typed API, it can
-supply native extension objects through `setExtensions(Object)`. That method
-replaces the extensions in a dedicated part of the editor's configuration;
-`nativeView()` exposes the underlying CodeMirror `EditorView` for direct access.
-This requires working with CodeMirror's JavaScript API and bypasses the Java
-wrapper's validation.
+## Build and quality
 
-The bundle exports `CodeMirrorTea.state` and `CodeMirrorTea.view` so such
-extensions can use the same CodeMirror module instances as the editor. Avoid
-loading a second copy of those modules, and let the Java wrapper continue to
-manage editor disposal and updates.
-
-## Build
-
-To build the library from source, use JDK 21 and Maven 3.9+, with the matching
-Instanto TeaVM parent and compiler artifacts installed. Verification compiles the
-Java API for both targets and exercises it in real browsers. With the project's
-Playwright browsers available, run the standard build and then the optimized
-TeaVM build:
+Build with JDK 21 and Maven 3.9+, with the matching Instanto TeaVM parent and
+compiler artifacts installed:
 
 ```sh
 mvn clean verify
 mvn -Pproduction clean verify
 ```
 
-`mvn install` also installs the alpha artifacts into your local Maven repository.
-The TeaVM site is written to `codemirror-showcase/target/site`; the GWT browser
-contract page is in `codemirror-gwt-tests/target/site`. Both compilers and both
-browser engines are exercised by the build.
-[The build workflow](.github/workflows/build.yml) records browser installation
-and verification for both compiler targets.
-
-The prebuilt editor bundle is committed to this repository and included in the
-WebJar. If you change the browser integration or its bundled dependencies, use
-Node 22+ and run `npm ci && npm run build` to regenerate it.
-`npm run check:assets` checks that the committed bundle can be reproduced.
-
-## Quality
-
-SpotBugs runs on every build. High-priority findings fail the build, and all findings are published to [code scanning](https://github.com/instanto-io/codemirror-java/security/code-scanning). SonarQube analysis runs on `main` against the organisation's private instance; maintainers see the gate, coverage and issue counts in the workflow summary. The Sonar quality gate is advisory, so a snapshot still publishes when only that gate fails.
-
-See [Actions](https://github.com/instanto-io/codemirror-java/actions) for the latest verification and quality summary.
+See [Building and quality](docs/BUILDING.md) for browser setup, generated sites,
+bundle regeneration and the SpotBugs/Sonar checks.
 
 ## Assets and licenses
 
