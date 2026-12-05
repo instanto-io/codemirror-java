@@ -153,8 +153,8 @@ sources during its build:
 
 | Module | Purpose |
 | --- | --- |
-| `io.instanto:gwt-user-compat:0.1.0-SNAPSHOT` | GWT DOM and widget API implementations for TeaVM |
-| `io.instanto:elemental2-compat:1.2.3-SNAPSHOT` | Elemental2 API bindings for TeaVM |
+| `io.instanto:gwt-user-compat:2.13.1.1-SNAPSHOT` | GWT DOM and widget API implementations for TeaVM |
+| `io.instanto:elemental2-compat:1.2.3.1-SNAPSHOT` | Elemental2 API bindings for TeaVM |
 | `io.instanto:gwt-resources-compat-maven-plugin:0.1.0-SNAPSHOT` | Generates TeaVM sources from the canonical GWT/JsInterop sources during the library build |
 | `io.instanto:instanto-teavm-pom:0.1.0-SNAPSHOT` | Shared TeaVM dependency and compiler configuration |
 
